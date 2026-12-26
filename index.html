@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Photo Resizer, Passport Photo Maker & Image to PDF | SnapLocal</title>
+<meta name="description" content="Resize and compress photos, make passport photo sheets, convert images to PDF, edit and remove backgrounds. Processing happens in your browser.">
+<style>
+:root{--bg:#f8fafc;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#dbe2ea;--accent:#4f46e5;--link:#4338ca;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1b2640;--ink:#eef2ff;--mute:#aab5cc;--line:#33405f;--link:#a5b4fc;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,footer{background:#0f172a;color:#fff;padding:14px max(16px,calc((100% - 960px)/2))}
+header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;border-bottom:4px solid #4f46e5}
+header a,footer a{color:#fff;margin-right:14px;font-size:.9rem}
+main{max-width:992px;margin:auto;padding:16px}
+h1{font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.2;margin:12px 0}
+a{color:var(--link)}
+.lock{border-left:4px solid #4f46e5;padding-left:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+button,.btn{font:inherit;font-weight:600;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+button.go,.tabs [aria-selected=true]{background:#4f46e5;border-color:#4f46e5;color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.drop{display:block;position:relative;border:2px dashed #4f46e5;border-radius:10px;padding:28px;text-align:center;font-weight:600}
+.drop input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.drop:focus-within,.drop.over{outline:3px solid #818cf8}
+.opts{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;align-items:end}
+.opts label{font-size:.9rem;font-weight:600;display:flex;flex-direction:column;gap:4px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;accent-color:#4f46e5}
+input[type=number]{width:105px}
+canvas{display:block;max-width:100%;max-height:460px;margin:12px auto;border:1px solid var(--line)}
+canvas:not(.on){display:none}
+#bC{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0/20px 20px;cursor:crosshair}
+#sC{touch-action:none;cursor:move;max-height:380px}
+.msg{min-height:1.6em;color:var(--mute)}
+#list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;cursor:grab}
+#list img{width:56px;height:56px;object-fit:cover}
+.ad{min-height:280px;margin:64px 0;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:.8rem}
+article h2,article h3{line-height:1.3}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--line);padding:8px;text-align:left}
+dialog{width:min(580px,92vw);max-height:85vh;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px}
+dialog::backdrop{background:#000a}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <strong>SnapLocal</strong>
+ <nav><a href="#about">About Us</a><a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><a href="#disclaimer">Disclaimer</a><a href="#contact">Contact Us</a></nav>
+</header>
+<main>
+<h1>Photo and PDF tools that work inside your browser</h1>
+<p class="lock"><strong>Your files stay on your device.</strong> Images and PDFs are processed with HTML5 Canvas and JavaScript and are never uploaded to our server.</p>
+
+<div class="tabs" role="tablist">
+ <button role="tab" data-t="r">Resize & compress</button><button role="tab" data-t="p">Image to PDF</button><button role="tab" data-t="s">Passport photo</button><button role="tab" data-t="e">Photo editor</button><button role="tab" data-t="b">Background</button>
+</div>
+
+<section class="card" id="t-r">
+ <h2>Photo resizer and compressor</h2>
+ <label class="drop" data-k="r">Drop a JPG, PNG or WebP here, or click to choose<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+ <div class="opts">
+  <label>Width (px)<input type="number" id="rW" min="1" max="10000"></label>
+  <label>Height (px)<input type="number" id="rH" min="1" max="10000"></label>
+  <label>Lock ratio<input type="checkbox" id="rL" checked></label>
+  <label>Format<select id="rF"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></label>
+  <label>Quality <input type="range" id="rQ" min="10" max="100" value="85"></label>
+  <label>Target size (optional)<input type="number" id="rT" min="1" step="any"></label>
+  <label>Unit<select id="rU"><option value="1024">KB</option><option value="1048576">MB</option></select></label>
+  <button class="go" id="rGo">Resize and download</button>
+ </div>
+ <p class="msg" id="rM" role="status"></p>
+</section>
+
+<section class="card" id="t-p" hidden>
+ <h2>Image to PDF converter</h2>
+ <label class="drop" data-k="p">Drop images here, or click to choose several<input type="file" accept="image/*" multiple></label>
+ <ol id="list"></ol>
+ <div class="opts">
+  <label>Page size<select id="pS"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit to image</option></select></label>
+  <label>Orientation<select id="pO"><option value="p">Portrait</option><option value="l">Landscape</option></select></label>
+  <button class="go" id="pGo">Download PDF</button>
+ </div>
+ <p class="msg" id="pM" role="status"></p>
+</section>
+
+<section class="card" id="t-s" hidden>
+ <h2>Passport photo maker</h2>
+ <label class="drop" data-k="s">Drop a front-facing photo, or click to choose<input type="file" accept="image/*"></label>
+ <div class="opts">
+  <label>Standard<select id="sP"><option value="35,45">India 35×45 mm</option><option value="35,45">UK 35×45 mm</option><option value="35,45">EU / Schengen 35×45 mm</option><option value="50.8,50.8">USA 2×2 in</option><option value="33,48">China 33×48 mm</option><option value="c">Custom</option></select></label>
+  <label class="cus" hidden>Width mm<input type="number" id="sW" value="35" min="20" max="90"></label>
+  <label class="cus" hidden>Height mm<input type="number" id="sH" value="45" min="20" max="90"></label>
+  <label>Zoom<input type="range" id="sZ" min="1" max="4" step="0.01" value="1"></label>
+  <label>Replace background<input type="checkbox" id="sR"></label>
+  <label>Colour<select id="sB"><option value="#ffffff">White</option><option value="#cfe6ff">Light blue</option><option value="#e5e7eb">Light gray</option></select></label>
+  <label>Tolerance<input type="range" id="sT" min="5" max="120" value="35"></label>
+  <label>Sheet<select id="sS"><option value="101.6,152.4">4×6 in</option><option value="210,297">A4</option></select></label>
+ </div>
+ <p class="msg">Drag the photo to position it. The dashed oval is a rough head guide. Many authorities, including the US, reject digitally altered photos, so leave “Replace background” off for official US applications.</p>
+ <canvas id="sC"></canvas>
+ <div class="opts"><button class="go" id="sJ">Download sheet (JPG)</button><button id="sD">Download sheet (PDF)</button></div>
+ <p class="msg" id="sM" role="status"></p>
+</section>
+
+<section class="card" id="t-e" hidden>
+ <h2>Brightness and filter editor</h2>
+ <label class="drop" data-k="e">Drop a photo, or click to choose<input type="file" accept="image/*"></label>
+ <div class="opts" id="eS"></div>
+ <canvas id="eC"></canvas>
+ <div class="opts"><button class="go" id="eGo">Download photo</button><button id="eX">Reset</button></div>
+</section>
+
+<section class="card" id="t-b" hidden>
+ <h2>Background remover and changer</h2>
+ <label class="drop" data-k="b">Drop a photo, or click to choose<input type="file" accept="image/*"></label>
+ <p>Click a background area in the preview to remove it. This colour-matching tool works best on plain backgrounds.</p>
+ <div class="opts">
+  <button id="bA">Auto remove from edges</button><button id="bX">Reset</button>
+  <label>Tolerance<input type="range" id="bT" min="5" max="150" value="40"></label>
+  <label>New background<select id="bM"><option value="none">Transparent</option><option value="solid">Solid colour</option><option value="grad">Gradient</option></select></label>
+  <label>Colour 1<input type="color" id="b1" value="#4f46e5"></label>
+  <label>Colour 2<input type="color" id="b2" value="#ffffff"></label>
+ </div>
+ <canvas id="bC"></canvas>
+ <div class="opts"><button class="go" id="bGo">Download PNG</button></div>
+</section>
+
+<!-- AdSense unit 1: kept well below upload and download buttons -->
+<div class="ad">Advertisement</div>
+
+<article class="card">
+<h2>User guide, passport photo standards and privacy FAQ</h2>
+<h3>How to prepare photos for online forms</h3>
+<p>Government, university and job portals often set exact pixel dimensions, a file type and a maximum size, such as 50 KB. Read the current instructions first. In the resizer, upload your original, enter the required width and height, choose JPG and type the size limit. The tool searches for the highest quality that fits. Unlock the ratio only when a form demands exact dimensions, and check that the face does not look stretched. If the target cannot be reached, reduce the dimensions. Always open the downloaded file and confirm that text and facial details are still sharp.</p>
+<h3>Passport photo standards</h3>
+<div class="scroll"><table>
+<tr><th>Country or area</th><th>Print size</th><th>Usual background</th></tr>
+<tr><td>India</td><td>35×45 mm</td><td>White</td></tr>
+<tr><td>United Kingdom</td><td>35×45 mm</td><td>Cream or light grey</td></tr>
+<tr><td>EU / Schengen visa</td><td>35×45 mm</td><td>Light, often grey</td></tr>
+<tr><td>United States</td><td>2×2 in (51×51 mm)</td><td>White or off-white</td></tr>
+<tr><td>China</td><td>33×48 mm</td><td>White</td></tr>
+</table></div>
+<p>Rules differ between passports, visas and consulates and can change, so verify them with the issuing authority. Size alone does not make a photo acceptable. Head height, expression, glasses, lighting, age of the photo and digital editing rules also matter. The <a href="https://travel.state.gov/content/travel/en/passports/how-apply/photos.html" target="_blank" rel="noopener">US State Department</a> says not to change a passport photo with software, filters or AI.</p>
+<h3>Taking a good source photo</h3>
+<p>Stand about half a metre in front of a plain wall and face a window or soft light. Ask someone else to hold the camera at eye level, from around 1.5 metres away. Look straight ahead with a neutral expression, keep both eyes open and avoid shadows on your face or the wall. Use the original camera file instead of a copy sent through a chat app, which is usually compressed.</p>
+<h3>Step-by-step instructions</h3>
+<p><strong>Image to PDF:</strong> add your images, drag them into order or use the arrow buttons, pick a page size and orientation, then download. Fit to image uses each picture’s own shape.</p>
+<p><strong>Passport sheet:</strong> choose the standard, zoom and drag until the head sits in the oval, then download. Print at 100% or “actual size”, never “fit to page”, and measure one copy before cutting.</p>
+<p><strong>Editor:</strong> adjust the sliders while watching the preview, then download. Do not use it on photos for applications that forbid editing.</p>
+<p><strong>Background tool:</strong> click the background, raise the tolerance if patches remain, or lower it if parts of the subject disappear. Fine hair and busy scenes may need dedicated software.</p>
+
+<!-- AdSense unit 2 -->
+<div class="ad">Advertisement</div>
+
+<h3>Privacy FAQ</h3>
+<p><strong>How does client-side processing protect my data?</strong> Your browser reads the file into memory and does the work on your own device. The photo does not travel to our server, so we cannot view or store it. Closing the tab clears it from the page.</p>
+<p><strong>Does the site make any network requests?</strong> Yes. It loads the PDF library from a public CDN, and advertising partners may set cookies and receive technical data. These requests do not include your photos.</p>
+<p><strong>Are there size limits?</strong> There is no fixed limit, but very large images can be slow or fail on phones with little memory.</p>
+<p><strong>Is it safe on a shared computer?</strong> Downloaded files remain in the Downloads folder, so delete them when you finish.</p>
+</article>
+</main>
+<footer><a href="#about">About Us</a><a href="#privacy">Privacy Policy</a><a href="#terms">Terms</a><a href="#disclaimer">Disclaimer</a><a href="#contact">Contact Us</a><p>SnapLocal. Free browser-based photo and PDF tools.</p></footer>
+
+<dialog id="about"><h2>About Us</h2><p>SnapLocal helps people prepare photos and documents without handing their files to a server. This site is run by [your name or company] in [country].</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="privacy"><h2>Privacy Policy</h2><p>Last updated: [date]. Controller: [name, address, email].</p><p>Files you select are processed in your browser and are not uploaded to us. Our host and CDN providers may process IP address and browser details to deliver and secure the site.</p><p>Third-party vendors, including Google, use cookies to serve ads based on your previous visits to this and other websites. You can manage this in <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google Ads Settings</a>. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">how Google uses data from partner sites</a>.</p><p><strong>GDPR (EEA and UK):</strong> we rely on consent for advertising cookies and legitimate interests for security. You may request access, correction, deletion, restriction, portability, or object, withdraw consent, and complain to your data protection authority.</p><p><strong>CCPA/CPRA (California):</strong> you may ask to know, delete or correct personal information and opt out of its sale or sharing, without discrimination. Email us to use these rights.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="terms"><h2>Terms of Service</h2><p>Use these tools lawfully and only with images you have the right to use. Do not create forged or misleading identity documents. The service is provided as is, may change or stop, and to the extent the law allows we are not liable for losses from its use. These terms are governed by the laws of [jurisdiction].</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="disclaimer"><h2>Disclaimer</h2><p>We are not affiliated with any government or passport authority. We do not guarantee that any photo or file will be accepted. Check official requirements before submitting.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="contact"><h2>Contact Us</h2><p>Email <a href="mailto:you@example.com">you@example.com</a>. We aim to reply within [number] working days.</p><form method="dialog"><button>Close</button></form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(h))});
+const ctxOf=c=>c.getContext('2d',{willReadFrequently:true});
+const toBlob=(c,type,q)=>new Promise(r=>c.toBlob(r,type,q));
+function save(blob,name){
+ const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:name});
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+// Draw an image to a new canvas, optionally capped in size or with a solid backdrop
+function draw(img,max=Infinity,fill){
+ const k=Math.min(1,max/Math.max(img.width,img.height)),c=make(img.width*k,img.height*k),x=ctxOf(c);
+ if(fill){x.fillStyle=fill;x.fillRect(0,0,c.width,c.height)}
+ x.drawImage(img,0,0,c.width,c.height);return c;
+}
+
+// Tabs
+const tabs=[...document.querySelectorAll('[data-t]')];
+function show(t){tabs.forEach(b=>{const on=b.dataset.t===t;b.setAttribute('aria-selected',on);$('t-'+b.dataset.t).hidden=!on})}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));show('r');
+
+// Uploads (click or drag and drop)
+const handlers={};
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>e.preventDefault());
+async function take(key,files){
+ for(const f of files){
+  if(!f.type.startsWith('image/'))continue;
+  try{handlers[key](await createImageBitmap(f,{imageOrientation:'from-image'}),f)}
+  catch(err){alert('Could not open '+f.name)}
+  if(key!=='p')break;
+ }
+}
+document.querySelectorAll('.drop').forEach(d=>{
+ const input=d.querySelector('input'),key=d.dataset.k;
+ input.onchange=async()=>{await take(key,[...input.files]);input.value=''};
+ d.ondragover=()=>d.classList.add('over');
+ d.ondragleave=()=>d.classList.remove('over');
+ d.ondrop=e=>{e.preventDefault();d.classList.remove('over');take(key,[...e.dataTransfer.files])};
+});
+
+// 1. Resize and compress
+let rImg;
+handlers.r=(img,f)=>{rImg=img;$('rW').value=img.width;$('rH').value=img.height;$('rM').textContent=`Loaded ${img.width}×${img.height}, ${(f.size/1024).toFixed(0)} KB`};
+$('rW').oninput=()=>{if(rImg&&$('rL').checked)$('rH').value=Math.round($('rW').value*rImg.height/rImg.width)};
+$('rH').oninput=()=>{if(rImg&&$('rL').checked)$('rW').value=Math.round($('rH').value*rImg.width/rImg.height)};
+$('rGo').onclick=async()=>{
+ const w=+$('rW').value,h=+$('rH').value,target=$('rT').value*$('rU').value;
+ if(!rImg||w<1||h<1||w>10000||h>10000)return $('rM').textContent='Add a photo and enter sizes from 1 to 10000 px.';
+ let type=$('rF').value,note='';
+ if(target&&type==='image/png'){type='image/jpeg';note=' Saved as JPG, because PNG has no quality setting.'}
+ const c=make(w,h),x=ctxOf(c);
+ if(type==='image/jpeg'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}
+ x.drawImage(rImg,0,0,w,h);
+ let out=await toBlob(c,type,$('rQ').value/100);
+ if(target){
+  let lo=.02,hi=1,best;
+  for(let i=0;i<8;i++){
+   const q=(lo+hi)/2,b=await toBlob(c,type,q);
+   if(b.size<=target){best=b;lo=q}else hi=q;
+  }
+  if(!best){best=await toBlob(c,type,.02);note+=' Target not reached: use smaller dimensions.'}
+  out=best;
+ }
+ if(!out)return $('rM').textContent='This image is too large for your browser.';
+ save(out,'resized.'+out.type.split('/')[1].replace('jpeg','jpg'));
+ $('rM').textContent=`Saved ${w}×${h}, ${(out.size/1024).toFixed(1)} KB.${note}`;
+};
+
+// 2. Image to PDF
+let pages=[],from;
+handlers.p=img=>{pages.push(draw(img,2400,'#fff'));listPages()};
+function move(a,b){if(b<0||b>=pages.length)return;pages.splice(b,0,pages.splice(a,1)[0]);listPages()}
+function listPages(){
+ $('list').replaceChildren(...pages.map((c,i)=>{
+  const li=document.createElement('li'),im=new Image();
+  im.src=c.toDataURL('image/jpeg',.4);im.alt='Page '+(i+1);li.append(im);
+  [['↑',()=>move(i,i-1),'Move up'],['↓',()=>move(i,i+1),'Move down'],['Remove',()=>{pages.splice(i,1);listPages()},'Remove page']].forEach(([t,fn,l])=>{
+   const b=document.createElement('button');b.textContent=t;b.title=l;b.onclick=fn;li.append(b);
+  });
+  li.draggable=true;
+  li.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',i)};
+  li.ondrop=e=>{e.preventDefault();if(from!=null)move(from,i);from=null};
+  return li;
+ }));
+}
+function newPdf(format,orientation){
+ if(!window.jspdf){alert('The PDF library did not load. Check your connection and reload.');return}
+ return new jspdf.jsPDF({unit:'mm',format,orientation});
+}
+$('pGo').onclick=()=>{
+ if(!pages.length)return $('pM').textContent='Add at least one image first.';
+ const size=$('pS').value,fit=size==='fit';
+ let doc;
+ for(const c of pages){
+  const format=fit?[c.width*25.4/96,c.height*25.4/96]:size;
+  const o=fit?(c.width>c.height?'l':'p'):$('pO').value;
+  if(!doc){doc=newPdf(format,o);if(!doc)return}else doc.addPage(format,o);
+  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),m=fit?0:8;
+  const k=Math.min((W-2*m)/c.width,(H-2*m)/c.height),w=c.width*k,h=c.height*k;
+  doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',(W-w)/2,(H-h)/2,w,h);
+ }
+ doc.save('images.pdf');$('pM').textContent=`PDF created with ${pages.length} page(s).`;
+};
+
+// Colour-match flood fill, shared by passport and background tools
+function cut(src,seeds,tol){
+ const w=src.width,h=src.height,c=draw(src),x=ctxOf(c),d=x.getImageData(0,0,w,h),p=d.data,gone=new Uint8Array(w*h);
+ for(const s of seeds){
+  const r=p[s*4],g=p[s*4+1],b=p[s*4+2],seen=new Uint8Array(w*h),stack=[s];
+  seen[s]=1;
+  while(stack.length){
+   const i=stack.pop(),o=i*4;
+   if(Math.hypot(p[o]-r,p[o+1]-g,p[o+2]-b)>tol)continue;
+   gone[i]=1;
+   for(const n of [i%w?i-1:-1,i%w<w-1?i+1:-1,i-w,i+w])
+    if(n>=0&&n<w*h&&!seen[n]){seen[n]=1;stack.push(n)}
+  }
+ }
+ for(let i=0;i<w*h;i++)if(gone[i])p[i*4+3]=0;
+ x.putImageData(d,0,0);return c;
+}
+const edges=c=>{const w=c.width,h=c.height,mid=(h>>1)*w;return [0,w>>1,w-1,mid,mid+w-1]};
+
+// 3. Passport photo
+const DPI=300,px=mm=>Math.round(mm/25.4*DPI);
+let sImg,sSub,dx=0,dy=0,drag;
+const sizeMM=()=>$('sP').value==='c'?[$('sW'),$('sH')].map(e=>Math.min(90,Math.max(20,+e.value||35))):$('sP').value.split(',').map(Number);
+function subject(){sSub=sImg&&($('sR').checked?cut(sImg,edges(sImg),+$('sT').value):sImg);portrait()}
+function portrait(guide=true){
+ if(!sSub)return;
+ const [mw,mh]=sizeMM(),c=$('sC');c.width=px(mw);c.height=px(mh);c.classList.add('on');
+ const x=ctxOf(c),k=Math.max(c.width/sSub.width,c.height/sSub.height)*$('sZ').value,w=sSub.width*k,h=sSub.height*k;
+ const mx=(w-c.width)/2,my=(h-c.height)/2;
+ dx=Math.max(-mx,Math.min(mx,dx));dy=Math.max(-my,Math.min(my,dy));
+ x.fillStyle=$('sB').value;x.fillRect(0,0,c.width,c.height);
+ x.drawImage(sSub,dx-mx,dy-my,w,h);
+ if(guide){
+  x.setLineDash([12,10]);x.lineWidth=3;x.strokeStyle='#4f46e5';
+  x.beginPath();x.ellipse(c.width/2,c.height*.46,c.width*.27,c.height*.35,0,0,7);x.stroke();
+ }
+}
+handlers.s=img=>{sImg=draw(img,1800,'#fff');dx=dy=0;$('sZ').value=1;subject()};
+$('sP').onchange=()=>{document.querySelectorAll('.cus').forEach(e=>e.hidden=$('sP').value!=='c');portrait()};
+['sW','sH','sZ','sB'].forEach(id=>$(id).oninput=()=>portrait());
+$('sR').onchange=$('sT').onchange=subject;
+$('sC').onpointerdown=e=>{drag=[e.clientX,e.clientY];$('sC').setPointerCapture(e.pointerId)};
+$('sC').onpointermove=e=>{
+ if(!drag)return;
+ const k=$('sC').width/$('sC').clientWidth;
+ dx+=(e.clientX-drag[0])*k;dy+=(e.clientY-drag[1])*k;drag=[e.clientX,e.clientY];portrait();
+};
+$('sC').onpointerup=$('sC').onpointercancel=()=>drag=null;
+function sheet(){
+ if(!sSub){$('sM').textContent='Add a photo first.';return}
+ portrait(false);
+ const p=$('sC'),mm=$('sS').value.split(',').map(Number);
+ // Pick the sheet orientation that holds more copies
+ const [a,b]=[mm,[mm[1],mm[0]]].map(([w,h])=>({w,h,cols:Math.floor(px(w)/p.width),rows:Math.floor(px(h)/p.height)}));
+ const s=b.cols*b.rows>a.cols*a.rows?b:a,c=make(px(s.w),px(s.h)),x=ctxOf(c);
+ const gx=Math.min(24,(c.width-s.cols*p.width)/(s.cols+1)),gy=Math.min(24,(c.height-s.rows*p.height)/(s.rows+1));
+ const left=(c.width-s.cols*p.width-(s.cols-1)*gx)/2,top=(c.height-s.rows*p.height-(s.rows-1)*gy)/2;
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#999';
+ for(let r=0;r<s.rows;r++)for(let q=0;q<s.cols;q++){
+  const X=left+q*(p.width+gx),Y=top+r*(p.height+gy);
+  x.drawImage(p,X,Y);x.strokeRect(X,Y,p.width,p.height);
+ }
+ portrait();$('sM').textContent=`${s.cols*s.rows} copies on the sheet. Print at actual size.`;
+ return {c,s};
+}
+$('sJ').onclick=async()=>{const r=sheet();if(r)save(await toBlob(r.c,'image/jpeg',.95),'passport-sheet.jpg')};
+$('sD').onclick=()=>{
+ const r=sheet();if(!r)return;
+ const {w,h}=r.s,doc=newPdf([w,h],w>h?'l':'p');
+ if(doc){doc.addImage(r.c.toDataURL('image/jpeg',.95),'JPEG',0,0,w,h);doc.save('passport-sheet.pdf')}
+};
+
+// 4. Editor (pixel maths, so it behaves the same in every browser)
+const sliders=[['Brightness',0,200,100],['Contrast',0,200,100],['Saturation',0,200,100],['Exposure',-100,100,0],['Grayscale',0,100,0]];
+$('eS').innerHTML=sliders.map(([n,a,b,v])=>`<label>${n}<input type="range" id="${n}" min="${a}" max="${b}" value="${v}"></label>`).join('');
+let eImg,eSmall,wait;
+function filtered(src){
+ const c=draw(src),x=ctxOf(c),d=x.getImageData(0,0,c.width,c.height),p=d.data;
+ const [br,co,sa,ex,gr]=sliders.map(s=>+$(s[0]).value);
+ const gain=br/100*2**(ex/100),k=co/100,sat=sa/100*(1-gr/100);
+ for(let i=0;i<p.length;i+=4){
+  const r=(p[i]*gain-128)*k+128,g=(p[i+1]*gain-128)*k+128,b=(p[i+2]*gain-128)*k+128,l=.2126*r+.7152*g+.0722*b;
+  p[i]=l+(r-l)*sat;p[i+1]=l+(g-l)*sat;p[i+2]=l+(b-l)*sat;
+ }
+ x.putImageData(d,0,0);return c;
+}
+function paint(canvas,src){canvas.width=src.width;canvas.height=src.height;ctxOf(canvas).drawImage(src,0,0);canvas.classList.add('on')}
+const preview=()=>{cancelAnimationFrame(wait);if(eSmall)wait=requestAnimationFrame(()=>paint($('eC'),filtered(eSmall)))};
+handlers.e=img=>{eImg=draw(img,4096);eSmall=draw(img,900);preview()};
+$('eS').oninput=preview;
+$('eX').onclick=()=>{sliders.forEach(s=>$(s[0]).value=s[3]);preview()};
+$('eGo').onclick=async()=>{if(eImg)save(await toBlob(filtered(eImg),'image/png'),'edited.png')};
+
+// 5. Background remover
+let bImg,bSub,seeds=[];
+function compose(){
+ if(!bSub)return;
+ const c=$('bC'),x=ctxOf(c),mode=$('bM').value;
+ c.width=bSub.width;c.height=bSub.height;c.classList.add('on');
+ if(mode!=='none'){
+  let fill=$('b1').value;
+  if(mode==='grad'){fill=x.createLinearGradient(0,0,0,c.height);fill.addColorStop(0,$('b1').value);fill.addColorStop(1,$('b2').value)}
+  x.fillStyle=fill;x.fillRect(0,0,c.width,c.height);
+ }
+ x.drawImage(bSub,0,0);
+}
+const recut=()=>{if(bImg){bSub=cut(bImg,seeds,+$('bT').value);compose()}};
+handlers.b=img=>{bImg=draw(img,1600);seeds=[];recut()};
+$('bC').onclick=e=>{
+ const c=$('bC'),r=c.getBoundingClientRect();
+ const X=Math.min(c.width-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*c.width)));
+ const Y=Math.min(c.height-1,Math.max(0,Math.floor((e.clientY-r.top)/r.height*c.height)));
+ seeds.push(Y*c.width+X);recut();
+};
+$('bA').onclick=()=>{if(bImg){seeds=edges(bImg);recut()}};
+$('bX').onclick=()=>{seeds=[];recut()};
+$('bT').onchange=recut;
+['bM','b1','b2'].forEach(id=>$(id).oninput=compose);
+$('bGo').onclick=async()=>{if(bSub)save(await toBlob($('bC'),'image/png'),'background.png')};
+
+// Policy modals, linkable as /#privacy
+function openModal(){
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ const d=[...document.querySelectorAll('dialog')].find(d=>'#'+d.id===location.hash);
+ if(d)d.showModal();
+}
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{
+ if(location.hash==='#'+d.id)history.replaceState(null,'',location.pathname+location.search);
+}));
+addEventListener('hashchange',openModal);openModal();
+</script>
+</body>
+</html>
